@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           token: ${{ secrets.PAT_TOKEN }}
@@ -30,7 +30,7 @@ jobs:
 
       - name: Find PRs with merge-to-main label
         id: find-prs
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             // Get all closed PRs targeting canary branch
@@ -92,7 +92,7 @@ jobs:
 
           for row in $(jq -r '.[] | @base64' prs.json); do
             _jq() {
-              echo ${row} | base64 --decode | jq -r ${1}
+              echo "$row" | base64 --decode | jq -r "$1"
             }
 
             PR_NUM=$(_jq '.number')
@@ -139,16 +139,18 @@ jobs:
           fi
 
           # Save results for next steps
-          echo "success_prs=$success_prs" >> $GITHUB_OUTPUT
-          echo "conflict_prs=$conflict_prs" >> $GITHUB_OUTPUT
-          echo "skipped_prs=$skipped_prs" >> $GITHUB_OUTPUT
-          echo "success_count=$success_count" >> $GITHUB_OUTPUT
-          echo "conflict_count=$conflict_count" >> $GITHUB_OUTPUT
-          echo "skipped_count=$skipped_count" >> $GITHUB_OUTPUT
+          {
+            echo "success_prs=$success_prs"
+            echo "conflict_prs=$conflict_prs"
+            echo "skipped_prs=$skipped_prs"
+            echo "success_count=$success_count"
+            echo "conflict_count=$conflict_count"
+            echo "skipped_count=$skipped_count"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Remove label and comment on successful PRs
         if: always() && steps.cherry-pick.outputs.success_prs != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const successPrs = '${{ steps.cherry-pick.outputs.success_prs }}'.trim().split(' ').filter(Boolean);
@@ -196,7 +198,7 @@ jobs:
 
       - name: Remove label from skipped PRs
         if: always() && steps.cherry-pick.outputs.skipped_prs != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const skippedPrs = '${{ steps.cherry-pick.outputs.skipped_prs }}'.trim().split(' ').filter(Boolean);
@@ -244,7 +246,7 @@ jobs:
 
       - name: Comment on PRs with conflicts
         if: always() && steps.cherry-pick.outputs.conflict_prs != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const conflictPrs = '${{ steps.cherry-pick.outputs.conflict_prs }}'.trim().split(' ').filter(Boolean);
@@ -308,18 +310,20 @@ jobs:
       - name: Workflow Summary
         if: always() && steps.find-prs.outputs.has_prs == 'true'
         run: |
-          echo "### Cherry-pick Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Success: ${{ steps.cherry-pick.outputs.success_count }}" >> $GITHUB_STEP_SUMMARY
-          echo "- ⚠️ Conflicts: ${{ steps.cherry-pick.outputs.conflict_count }}" >> $GITHUB_STEP_SUMMARY
-          echo "- ℹ️ Already in main: ${{ steps.cherry-pick.outputs.skipped_count }}" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "### Cherry-pick Summary"
+            echo ""
+            echo "- ✅ Success: ${{ steps.cherry-pick.outputs.success_count }}"
+            echo "- ⚠️ Conflicts: ${{ steps.cherry-pick.outputs.conflict_count }}"
+            echo "- ℹ️ Already in main: ${{ steps.cherry-pick.outputs.skipped_count }}"
 
-          if [ -n "${{ steps.cherry-pick.outputs.success_prs }}" ]; then
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "**Successful PRs:** ${{ steps.cherry-pick.outputs.success_prs }}" >> $GITHUB_STEP_SUMMARY
-          fi
+            if [ -n "${{ steps.cherry-pick.outputs.success_prs }}" ]; then
+              echo ""
+              echo "**Successful PRs:** ${{ steps.cherry-pick.outputs.success_prs }}"
+            fi
 
-          if [ -n "${{ steps.cherry-pick.outputs.conflict_prs }}" ]; then
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "**PRs with conflicts:** ${{ steps.cherry-pick.outputs.conflict_prs }}" >> $GITHUB_STEP_SUMMARY
-          fi
+            if [ -n "${{ steps.cherry-pick.outputs.conflict_prs }}" ]; then
+              echo ""
+              echo "**PRs with conflicts:** ${{ steps.cherry-pick.outputs.conflict_prs }}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
